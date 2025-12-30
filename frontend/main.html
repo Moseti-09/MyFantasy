@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>myFantasy - Team Builder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: sans-serif;
+        }
+
+        body {
+            background-image: url('pitchs.png');
+            background-size: 100% 100%; /* Matches width and height exactly to viewport */
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            min-height: 100%; /* Ensures no extra height */
+            width: 100%;
+            overflow: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .score-banner {
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .score-banner input {
+            margin: 0 10px;
+            padding: 5px;
+            font-size: 16px;
+            width: 120px;
+        }
+
+        .score-controls {
+            display: flex;
+            gap: 5px;
+        }
+
+        .score-controls button {
+            padding: 2px 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .team-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .team-controls button {
+            padding: 5px 10px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .team-controls span {
+            font-size: 18px;
+        }
+
+        .save-load {
+            display: flex;
+            gap: 10px;
+        }
+
+        .save-load button {
+            padding: 5px 10px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        #reset {
+            background: red;
+            color: white;
+        }
+
+        .pitch-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            height: 70vh;
+            background: transparent;
+        }
+
+        .player {
+            position: absolute;
+            width: 80px;
+            text-align: center;
+            cursor: move;
+            user-select: none;
+            touch-action: none;
+        }
+
+        .player img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .player input {
+            width: 60px;
+            margin-top: 5px;
+            font-size: 12px;
+        }
+
+        @media screen and (max-width: 600px) {
+            .player {
+                width: 60px;
+            }
+
+            .player input {
+                width: 50px;
+                font-size: 10px;
+            }
+
+            .controls {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .team-controls {
+                justify-content: center;
+            }
+
+            .score-banner {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+
+        @media screen and (min-width: 601px) and (max-width: 1024px) {
+            .player {
+                width: 70px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="score-banner">
+        <input type="text" id="teamHomeName" placeholder="Home Team" value="Home">
+        <div class="score-controls">
+            <span id="homeScore">0</span>
+            <button onclick="changeScore('home', 1)">+</button>
+            <button onclick="changeScore('home', -1)">-</button>
+        </div>
+        <span>-</span>
+        <div class="score-controls">
+            <span id="awayScore">0</span>
+            <button onclick="changeScore('away', 1)">+</button>
+            <button onclick="changeScore('away', -1)">-</button>
+        </div>
+        <input type="text" id="teamAwayName" placeholder="Away Team" value="Away">
+    </div>
+
+    <div class="controls">
+        <div class="team-controls">
+            <span>Home Team: <span id="homeCount">0</span></span>
+            <button onclick="addPlayer('home')">+ Home</button>
+            <button onclick="removePlayer('home')">- Home</button>
+        </div>
+        <div class="team-controls">
+            <span>Away Team: <span id="awayCount">0</span></span>
+            <button onclick="addPlayer('away')">+ Away</button>
+            <button onclick="removePlayer('away')">- Away</button>
+        </div>
+        <div class="save-load">
+            <button onclick="saveData()">Save</button>
+            <button onclick="loadData()">Load</button>
+            <button id="reset" onclick="resetAll()">Reset</button>
+        </div>
+    </div>
+
+    <div class="pitch-container" id="pitchContainer"></div>
+    <div id="profile-edit">
+  <h2>Edit Profile</h2>
+  <input type="text" id="editProfileName" placeholder="Profile Name">
+  <input type="number" id="editKitNumber" placeholder="Kit Number">
+  <input type="text" id="editFavoriteTeam" placeholder="Favorite Team">
+  <input type="file" id="editProfilePicture" accept="image/*">
+  <button onclick="updateProfile()">Update</button>
+</div>
+
+    <script>
+        let homeCounter = 0;
+        let awayCounter = 0;
+        let homeScore = 0;
+        let awayScore = 0;
+
+        function addPlayer(team) {
+            const container = document.getElementById('pitchContainer');
+            const id = `${team}${team === 'home' ? ++homeCounter : ++awayCounter}`;
+            const jerseySrc = team === 'home' ? 'home team.png' : 'away team.png';
+
+            const playerDiv = document.createElement('div');
+            playerDiv.className = 'player';
+            playerDiv.id = id;
+            playerDiv.innerHTML = `
+                <img src="${jerseySrc}" alt="${team} jersey">
+                <input type="text" id="${id}-name" placeholder="Name">
+                <input type="number" id="${id}-points" placeholder="Points" style="width: 50px;">
+            `;
+
+            playerDiv.style.left = `${Math.random() * 600}px`;
+            playerDiv.style.top = `${Math.random() * 400}px`;
+
+            container.appendChild(playerDiv);
+            makeDraggable(playerDiv);
+            updateCounts();
+        }
+
+        function removePlayer(team) {
+            if (team === 'home' && homeCounter > 0) {
+                const id = `home${homeCounter--}`;
+                const elem = document.getElementById(id);
+                if (elem) elem.remove();
+                localStorage.removeItem(id);
+            } else if (team === 'away' && awayCounter > 0) {
+                const id = `away${awayCounter--}`;
+                const elem = document.getElementById(id);
+                if (elem) elem.remove();
+                localStorage.removeItem(id);
+            }
+            updateCounts();
+        }
+
+        function updateCounts() {
+            document.getElementById('homeCount').textContent = homeCounter;
+            document.getElementById('awayCount').textContent = awayCounter;
+        }
+
+        function makeDraggable(element) {
+            let isDragging = false;
+            let currentX;
+            let currentY;
+            let initialX;
+            let initialY;
+
+            function startDrag(e) {
+                if (e.target.tagName === 'INPUT') return;
+                isDragging = true;
+                initialX = e.clientX || e.touches[0].clientX;
+                initialY = e.clientY || e.touches[0].clientY;
+                currentX = parseInt(element.style.left) || 0;
+                currentY = parseInt(element.style.top) || 0;
+                e.preventDefault();
+            }
+
+            function drag(e) {
+                if (!isDragging) return;
+                const x = (e.clientX || e.touches[0].clientX) - initialX + currentX;
+                const y = (e.clientY || e.touches[0].clientY) - initialY + currentY;
+                element.style.left = `${x}px`;
+                element.style.top = `${y}px`;
+            }
+
+            function endDrag() {
+                if (isDragging) {
+                    localStorage.setItem(element.id, JSON.stringify({
+                        left: parseInt(element.style.left),
+                        top: parseInt(element.style.top)
+                    }));
+                    isDragging = false;
+                }
+            }
+
+            element.addEventListener('mousedown', startDrag);
+            element.addEventListener('touchstart', startDrag, { passive: false });
+
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('touchmove', drag, { passive: false });
+
+            document.addEventListener('mouseup', endDrag);
+            document.addEventListener('touchend', endDrag);
+        }
+
+        function changeScore(team, delta) {
+            if (team === 'home') {
+                homeScore = Math.max(0, homeScore + delta);
+                document.getElementById('homeScore').textContent = homeScore;
+            } else if (team === 'away') {
+                awayScore = Math.max(0, awayScore + delta);
+                document.getElementById('awayScore').textContent = awayScore;
+            }
+        }
+
+        function saveData() {
+            const data = {
+                homeCounter,
+                awayCounter,
+                homeTeamName: document.getElementById('teamHomeName').value,
+                awayTeamName: document.getElementById('teamAwayName').value,
+                homeScore,
+                awayScore,
+                players: {}
+            };
+
+            for (let i = 1; i <= homeCounter; i++) {
+                const id = `home${i}`;
+                data.players[id] = {
+                    name: document.getElementById(`${id}-name`)?.value || '',
+                    points: document.getElementById(`${id}-points`)?.value || '',
+                    position: JSON.parse(localStorage.getItem(id)) || {}
+                };
+            }
+
+            for (let i = 1; i <= awayCounter; i++) {
+                const id = `away${i}`;
+                data.players[id] = {
+                    name: document.getElementById(`${id}-name`)?.value || '',
+                    points: document.getElementById(`${id}-points`)?.value || '',
+                    position: JSON.parse(localStorage.getItem(id)) || {}
+                };
+            }
+
+            localStorage.setItem('myFantasyData', JSON.stringify(data));
+            alert('Data saved!');
+        }
+
+        function loadData() {
+            const savedData = JSON.parse(localStorage.getItem('myFantasyData'));
+            if (!savedData) {
+                alert('No saved data found!');
+                return;
+            }
+
+            document.getElementById('pitchContainer').innerHTML = '';
+            homeCounter = 0;
+            awayCounter = 0;
+            homeScore = 0;
+            awayScore = 0;
+
+            homeCounter = savedData.homeCounter;
+            awayCounter = savedData.awayCounter;
+            document.getElementById('teamHomeName').value = savedData.homeTeamName || 'Home';
+            document.getElementById('teamAwayName').value = savedData.awayTeamName || 'Away';
+            homeScore = savedData.homeScore || 0;
+            awayScore = savedData.awayScore || 0;
+            document.getElementById('homeScore').textContent = homeScore;
+            document.getElementById('awayScore').textContent = awayScore;
+
+            Object.keys(savedData.players).forEach(id => {
+                const team = id.startsWith('home') ? 'home' : 'away';
+                const jerseySrc = team === 'home' ? 'home team.png' : 'away team.png';
+
+                const playerDiv = document.createElement('div');
+                playerDiv.className = 'player';
+                playerDiv.id = id;
+                playerDiv.innerHTML = `
+                    <img src="${jerseySrc}" alt="${team} jersey">
+                    <input type="text" id="${id}-name" placeholder="Name" value="${savedData.players[id].name}">
+                    <input type="number" id="${id}-points" placeholder="Points" style="width: 50px;" value="${savedData.players[id].points}">
+                `;
+
+                const pos = savedData.players[id].position;
+                if (pos) {
+                    playerDiv.style.left = `${pos.left}px`;
+                    playerDiv.style.top = `${pos.top}px`;
+                    localStorage.setItem(id, JSON.stringify(pos));
+                } else {
+                    playerDiv.style.left = `${Math.random() * 600}px`;
+                    playerDiv.style.top = `${Math.random() * 400}px`;
+                }
+
+                document.getElementById('pitchContainer').appendChild(playerDiv);
+                makeDraggable(playerDiv);
+            });
+
+            updateCounts();
+            alert('Data loaded!');
+        }
+
+        function resetAll() {
+            if (confirm('Reset everything? This will clear all data.')) {
+                localStorage.clear();
+                document.getElementById('pitchContainer').innerHTML = '';
+                homeCounter = 0;
+                awayCounter = 0;
+                homeScore = 0;
+                awayScore = 0;
+                document.getElementById('teamHomeName').value = 'Home';
+                document.getElementById('teamAwayName').value = 'Away';
+                document.getElementById('homeScore').textContent = homeScore;
+                document.getElementById('awayScore').textContent = awayScore;
+                updateCounts();
+            }
+        }
+
+        window.onload = () => {
+            loadData();
+        };
+        async function updateProfile() {
+  const formData = new FormData();
+  formData.append('profileName', document.getElementById("editProfileName").value);
+  formData.append('kitNumber', document.getElementById("editKitNumber").value);
+  formData.append('favoriteTeam', document.getElementById("editFavoriteTeam").value);
+  formData.append('profilePicture', document.getElementById("editProfilePicture").files[0]);
+
+  const token = localStorage.getItem('token');
+  try {
+    const res = await fetch('http://localhost:3000/profile', {
+      method: 'PUT',
+      headers: { 'Authorization': `Bearer ${token}` },
+      body: formData
+    });
+    if (res.ok) {
+      alert("Profile updated");
+    } else {
+      alert(await res.text());
+    }
+  } catch (err) {
+    alert("Error: " + err);
+  }
+}
+    </script>
+</body>
+</html>

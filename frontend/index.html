@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="google-signin-client_id" content="968576880498-gaamjmb5n3bj68c2ccfc6350i3pioh8u.apps.googleusercontent.com">
+    <script src="https://apis.google.com/js/platform.js" async defer></script>
+    <div id="fb-root"></div>
+    <script async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js"></script>
+    <script src="https://platform.twitter.com/widgets.js" async defer></script>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://apis.google.com/js/platform.js" async defer></script>
+    <title>myFantasy</title>
+</head>
+<body>
+    <div class="hero">
+        <div class="form-box">
+            <div class="button-box">
+                <div id="btn"></div>
+                <button type="button" class="toggle-btn" onclick="login()">Log In</button>
+                <button type="button" class="toggle-btn" onclick="register()">Register</button>
+            </div>
+            <form id="login" class="input-group">
+                <input type="text" class="input-field" placeholder="Username" id="loginUsername" required>
+                <input type="password" class="input-field" placeholder="Password" id="loginPassword" required>
+                <a href="#" class="forgot-password" onclick="forgotPassword()">Forgot Password?</a>
+                <button type="button" class="submit-btn" onclick="authenticate()">Log in</button>
+            </form>
+            <form id="register" class="input-group">
+                <input type="text" class="input-field" placeholder="Username" id="registerUsername" required>
+                <input type="email" class="input-field" placeholder="Email" id="registerEmail" required>
+                <input type="password" class="input-field" placeholder="Password" id="registerPassword" required>
+                <input type="text" class="input-field" id="profileName" placeholder="Profile Name" required>
+                <input type="number" class="input-field" id="kitNumber" placeholder="Kit Number" required>
+                <input type="text" class="input-field" id="favoriteTeam" placeholder="Favorite Team" required>
+                <input type="file" id="profilePicture" accept="image/*">
+                <button type="button" class="submit-btn" onclick="registerUser()">Register</button>
+            </form>
+            <div class="social-login">
+                <button class="social-btn google" onclick="socialLogin('Google')">Sign in with Google</button>
+                <button class="social-btn facebook" onclick="socialLogin('Facebook')">Sign in with Facebook</button>
+                <button class="social-btn x" onclick="socialLogin('X')">Sign in with X</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const x = document.getElementById("login");
+        const y = document.getElementById("register");
+        const z = document.getElementById("btn");
+
+        function register() {
+            x.style.left = "-100%";
+            y.style.left = "0";
+            z.style.left = "50%";
+        }
+
+        function login() {
+            x.style.left = "0";
+            y.style.left = "100%";
+            z.style.left = "0";
+        }
+
+        async function registerUser() {
+  const formData = new FormData();
+  formData.append('username', document.getElementById("registerUsername").value);
+  formData.append('email', document.getElementById("registerEmail").value);
+  formData.append('password', document.getElementById("registerPassword").value);
+  formData.append('profileName', document.getElementById("profileName").value);
+  formData.append('kitNumber', document.getElementById("kitNumber").value);
+  formData.append('favoriteTeam', document.getElementById("favoriteTeam").value);
+  formData.append('profilePicture', document.getElementById("profilePicture").files[0]);
+
+  try {
+    const res = await fetch('http://localhost:3000/register', { method: 'POST', body: formData });
+    if (res.ok) {
+      alert("Registration successful! Please log in.");
+      login(); // Switch form
+    } else {
+      alert(await res.text());
+    }
+  } catch (err) {
+    alert("Error: " + err);
+  }
+}
+
+async function authenticate() {
+  const username = document.getElementById("loginUsername").value;
+  const password = document.getElementById("loginPassword").value;
+  try {
+    const res = await fetch('http://localhost:3000/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      localStorage.setItem('token', data.token);
+      alert("Login successful");
+      window.location.assign("main.html");
+    } else {
+      alert(data);
+    }
+  } catch (err) {
+    alert("Error: " + err);
+  }
+}
+    async function onSignIn(googleUser) {
+  const idToken = googleUser.getAuthResponse().id_token;
+  try {
+    const res = await fetch('http://localhost:3000/auth/google', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      localStorage.setItem('token', data.token);
+      alert("Google login successful");
+      window.location.assign("main.html");
+    } else {
+      alert(await res.text());
+    }
+  } catch (err) {
+    alert("Error: " + err);
+  }
+}
+// Google (update your existing)
+async function onSignIn(googleUser) {
+  const idToken = googleUser.getAuthResponse().id_token;
+  await socialAuth('google', idToken);
+}
+
+// Facebook
+function facebookLogin() {
+  FB.init({ appId: 'YOUR_FACEBOOK_APP_ID', version: 'v18.0' });
+  FB.login(async (response) => {
+    if (response.authResponse) {
+      await socialAuth('facebook', response.authResponse.accessToken);
+    } else {
+      alert('Facebook login failed');
+    }
+  }, { scope: 'public_profile,email' });
+}
+
+// Twitter (X)
+function twitterLogin() {
+  // Twitter OAuth needs backend help for init, but for simple: Use popup or redirect
+  alert('Twitter login: Redirecting (placeholder) - Implement full OAuth flow');
+  // For full: Use twitter-api-v2 client.loginWithOAuth2({ redirectUri: 'http://localhost:5500' })
+  // Then send code to backend for token exchange
+}
+
+async function socialAuth(provider, token) {
+  try {
+    const res = await fetch(`http://localhost:3000/auth/${provider}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ [provider === 'facebook' ? 'accessToken' : 'idToken']: token })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      localStorage.setItem('token', data.token);
+      alert(`${provider} login successful`);
+      window.location.assign("main.html");
+    } else {
+      alert(await res.text());
+    }
+  } catch (err) {
+    alert("Error: " + err);
+  }
+}
+        function forgotPassword() {
+            const username = prompt("Enter your username:");
+            if (username && localStorage.getItem(username)) {
+                alert("Password reset link sent to your email (placeholder).");
+            } else {
+                alert("Username not found.");
+            }
+        }
+
+        function socialLogin(provider) {
+            alert(`Signing in with ${provider} (placeholder integration).`);
+            // For real integration, use SDKs like Firebase Auth
+            window.location.assign("main.html");
+        }
+    </script>
+    
+</body>
+</html>

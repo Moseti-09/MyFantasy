@@ -1,0 +1,157 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: sans-serif;
+}
+
+.hero {
+    height: 100vh;
+    width: 100%;
+    background-image: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('background.jpg');
+    background-position: center;
+    background-size: cover;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.form-box {
+    width: 380px;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    position: relative;
+    overflow: hidden;
+    height: 450px; /* Increased height to fit all content without overlap */
+}
+
+.button-box {
+    display: flex;
+    background: #eee;
+    border-radius: 30px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+}
+
+.toggle-btn {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-weight: bold;
+    z-index: 1;
+    transition: color 0.3s;
+}
+
+#btn {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(to right, #ff105f, #ffad06);
+    border-radius: 30px;
+    transition: left 0.5s;
+}
+
+.input-group {
+    position: absolute;
+    top: 60px;
+    left: 0;
+    width: 100%;
+    transition: left 0.5s;
+}
+
+.input-field {
+    width: 100%;
+    padding: 10px 0;
+    margin: 10px 0;
+    border: none;
+    border-bottom: 1px solid #999;
+    outline: none;
+    background: transparent;
+}
+
+.input-field:focus {
+    border-bottom: 1px solid #ff105f;
+}
+
+.forgot-password {
+    display: block;
+    text-align: right;
+    margin: 10px 0;
+    color: #777;
+    text-decoration: none;
+}
+
+.submit-btn {
+    width: 100%;
+    padding: 10px;
+    background: linear-gradient(to right, #ff105f, #ffad06);
+    border: none;
+    border-radius: 30px;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: opacity 0.3s;
+    margin-bottom: 20px; /* Added space below submit button */
+}
+
+.submit-btn:hover {
+    opacity: 0.9;
+}
+
+.social-login {
+    position: absolute;
+    bottom: 20px;
+    width: calc(100% - 40px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.social-btn {
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    cursor: pointer;
+    text-align: center;
+}
+
+.social-btn.google {
+    background: #4285F4;
+    color: white;
+}
+
+.social-btn.facebook {
+    background: #3b5998;
+    color: white;
+}
+
+.social-btn.x {
+    background: #000;
+    color: white;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+    .form-box {
+        width: 90%;
+        height: auto; /* Auto height on mobile */
+    }
+    .social-login {
+        position: relative;
+        bottom: auto;
+        margin-top: 20px;
+    }
+}
+
+@media (min-width: 601px) and (max-width: 1024px) {
+    .form-box {
+        width: 60%;
+    }
+}
